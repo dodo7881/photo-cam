@@ -9,7 +9,13 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - run: unzip -o app.zip -d project && sed -i s/1.3.4/1.4.0/ project/app/build.gradle.kts
-      - run: gradle -p project assembleDebug
+      - run: unzip -o app.zip -d project
+      - name: Restore signing key
+        env:
+          KEY: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12" && test -s "$RUNNER_TEMP/key.p12"
+      - run: KEYSTORE_FILE="$RUNNER_TEMP/key.p12" gradle -p project assembleDebug
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
       - uses: actions/upload-artifact@v4
         with: { name: photo-cam-apk, path: project/app/build/outputs/apk/debug/app-debug.apk }
